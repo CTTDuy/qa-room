@@ -1,0 +1,110 @@
+# QA room
+
+One local page that shows a small team of AI coding sessions (for example several Claude Code
+sessions, each with its own role) working in the same "room": who is busy, who is blocked, what
+each one is doing now, which questions wait for your decision, and what they said to each other.
+
+![The room in demo mode](docs/room.png)
+
+Python standard library only. No build step, no account, nothing leaves your machine: the server
+listens on `127.0.0.1` and only reads local files.
+
+## Try it
+
+```bash
+python3 dashboard.py --demo --serve 8770
+# open http://127.0.0.1:8770/
+```
+
+Demo mode plays a scripted conversation (`demo/script.json`) in a loop, so you can see the
+characters hop, the message orbs fly and the "waiting for you" list fill and empty.
+
+| Address | What it shows |
+|---|---|
+| `/` | The room. Drag or use ← → to turn it, click a character for details. |
+| `/board` | The same facts as plain tables. |
+| `/api/state` | The JSON the room polls every 4 seconds. |
+
+## How it works
+
+```
+sessions ──log.py──▶ data/log.jsonl ─┐
+you / lead ─edit──▶ data/board.md  ─┼─▶ dashboard.py ──▶ /api/state ──▶ room.html
+            data/sessions.json + ps ─┘      (optional: git for-each-ref)
+```
+
+- **The log** is the only thing sessions write. One JSON line per message, appended by `log.py`.
+- **The board** is a markdown file with task tables. The page reads the tables under
+  `## Doing now` and `## Next` and matches rows to sessions by the `Owner` column.
+- **Session state** comes from the process: not running → *offline*; CPU above `busy_cpu` →
+  *busy*; otherwise *idle*; an open `BLOCKED` event → *blocked*. Busy and idle are estimates.
+
+## Use it with your own team
+
+1. Copy the examples:
+
+   ```bash
+   mkdir -p data
+   cp examples/config.json config.json
+   cp examples/board.md data/board.md
+   cp examples/sessions.json data/sessions.json
+   ```
+
+   `data/` and `config.json` are git-ignored, so your real tasks never get committed.
+
+2. List your sessions in `data/sessions.json`: `name`, `pid` (the process id of that session's
+   terminal program, e.g. from `pgrep -fl claude`), `role`, `short` (label under the character),
+   `model` (free text) and optionally `skin` (`white`, `blue`, `cream`, `coral`; others get a plain
+   coloured one). The file is re-read on every request, so you can edit it while the page is open.
+
+3. Tell every session to log each message it sends. A line like this in the session's
+   instructions is enough:
+
+   > After every message you send to another session, run
+   > `python3 /path/to/qa-room/log.py --from <your name> --to <their name> --tag <TAG> --text "<one or two plain sentences>"`.
+   > When you start a new piece of work, log a `NOW` line that says what you are doing.
+
+4. Start the page: `python3 dashboard.py --serve 8770`.
+
+### Tags
+
+| Tag | Meaning |
+|---|---|
+| `TASK` | Work handed to another session (`--to`). Shown as that session's current work until it logs a `NOW`. |
+| `NOW` | What this session is doing right now. |
+| `DONE` | Work finished and reported. |
+| `REVIEW` | Review notes sent to the author. |
+| `ASK` | A question only the owner can answer. Stays in "waiting" until resolved. |
+| `BLOCKED` | The session cannot continue. Its character turns red until resolved. |
+| `RESOLVED` | Closes an `ASK` or `BLOCKED`: pass `--ref <id>` (the id `log.py` printed for it). |
+| `ONLINE`, `NOTE` | A session came online; a side note. Hidden unless you switch the chat filter to "all". |
+
+### config.json
+
+| Key | Default | Meaning |
+|---|---|---|
+| `title` | `Cả nhóm` | First part of the heading. |
+| `owner` | `bạn` | How the page refers to you ("Chờ *bạn* quyết"). |
+| `board`, `log`, `sessions` | under `data/` | File paths; relative paths start at this folder. |
+| `busy_cpu` | `1.5` | CPU % above which a session counts as busy. |
+| `board_sections` | `["Doing now", "Next"]` | Board headings whose tables are read. |
+| `git.repo`, `git.refs` | empty | Optional: a local repository and ref patterns (e.g. `refs/heads/test-cases/*`) to show the latest commit per branch. Read with `git for-each-ref`, no fetch. |
+
+The page text is in Vietnamese; the strings live at the top of `room.html` (`STATE_VI`, `TAG_VI`,
+`VERB`) and in `dashboard.py` (`TAG_VI`, `STATE_VI`).
+
+## Files
+
+| File | Role |
+|---|---|
+| `dashboard.py` | Server and state builder. |
+| `room.html` | The room: one file, inline CSS, JS and SVG characters. |
+| `log.py` | Appends one event to the log (file lock, safe for several sessions at once). |
+| `demo/` | Scripted demo: sessions, conversation and board. |
+| `examples/` | Starting files for your own team. |
+
+## Limits
+
+- Busy/idle is a CPU guess, not a real signal from the session.
+- A session that forgets to run `log.py` is invisible in the chat. The log is only as good as the habit.
+- macOS and Linux only (`ps`, `fcntl`).

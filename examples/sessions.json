@@ -1,0 +1,4 @@
+[
+  {"name": "lead", "pid": 0, "role": "Trưởng nhóm: chia việc, gom câu hỏi", "short": "Trưởng nhóm", "model": "", "skin": "white"},
+  {"name": "tester", "pid": 0, "role": "Viết test case", "short": "Viết test case", "model": "", "skin": "blue"}
+]

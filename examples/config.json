@@ -1,0 +1,10 @@
+{
+  "title": "Team QA",
+  "owner": "bạn",
+  "board": "data/board.md",
+  "log": "data/log.jsonl",
+  "sessions": "data/sessions.json",
+  "busy_cpu": 1.5,
+  "board_sections": ["Doing now", "Next"],
+  "git": {"repo": "", "refs": [], "every_seconds": 120}
+}

@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA room</title>
+<style>
+  :root { --bg:#0c0a1f; --panel:rgba(30,26,64,.72); --line:rgba(167,139,250,.28); --text:#ede9fe; --muted:#a59fd0; --violet:#a78bfa; --gold:#fbbf24; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:radial-gradient(1200px 700px at 70% 10%, #2a1f5c 0%, var(--bg) 60%); color:var(--text);
+    font-family:-apple-system,"SF Pro Display","Segoe UI",Roboto,sans-serif; overflow:hidden; }
+  .stars { position:fixed; inset:0; pointer-events:none; background-image:
+    radial-gradient(1px 1px at 12% 20%,#fff8,transparent), radial-gradient(1px 1px at 35% 70%,#fff6,transparent),
+    radial-gradient(1px 1px at 62% 30%,#fff7,transparent), radial-gradient(1px 1px at 82% 62%,#fff5,transparent),
+    radial-gradient(1.5px 1.5px at 50% 12%,#fff9,transparent), radial-gradient(1px 1px at 22% 88%,#fff5,transparent),
+    radial-gradient(1px 1px at 92% 18%,#fff6,transparent), radial-gradient(1px 1px at 5% 55%,#fff5,transparent); }
+  .app { display:grid; grid-template-columns: minmax(0,1fr) 420px; height:100vh; gap:0; }
+  .left { position:relative; padding:22px 26px; display:flex; flex-direction:column; min-width:0; }
+  .hero h1 { font-size:40px; line-height:1.02; margin:6px 0 6px; letter-spacing:-.02em; font-weight:800; }
+  .hero h1 .grad { background:linear-gradient(90deg,#c4b5fd,#8b5cf6); -webkit-background-clip:text; color:transparent; }
+  .hero .sub { color:var(--muted); font-size:15px; max-width:760px; }
+  .topbar { display:flex; align-items:center; gap:10px; margin-top:14px; }
+  .pill { border:1px solid var(--line); background:rgba(20,16,48,.7); border-radius:999px; padding:7px 14px; font-size:13px; color:var(--muted); display:flex; align-items:center; gap:8px; }
+  .pill b { color:var(--text); font-weight:600; }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--violet); box-shadow:0 0 10px var(--violet); }
+  .btn { border:1px solid var(--line); background:rgba(20,16,48,.8); color:var(--text); border-radius:999px; padding:7px 14px; font-size:13px; cursor:pointer; }
+  .btn:hover { border-color:var(--violet); }
+  .grow { flex:1; }
+  .stage { position:relative; flex:1; margin-top:8px; border:1px solid var(--line); border-radius:22px; overflow:hidden;
+    background:radial-gradient(900px 420px at 50% 85%, #3b2a7a 0%, #1b1542 55%, #120f2c 100%); cursor:grab; user-select:none; outline:none; }
+  .stage:active { cursor:grabbing; }
+  .floor { position:absolute; left:50%; top:57%; width:86%; height:46%; transform:translate(-50%,-50%); border-radius:50%;
+    background:radial-gradient(ellipse at center, #4c3a9c 0%, #352a76 45%, #251d55 70%, transparent 71%);
+    box-shadow:inset 0 0 0 2px rgba(167,139,250,.22), inset 0 -20px 60px rgba(0,0,0,.35); }
+  .floor::after { content:""; position:absolute; inset:5%; border-radius:50%; border:1px solid rgba(196,181,253,.15); }
+  .portal { position:absolute; left:50%; top:52%; transform:translate(-50%,-50%); width:190px; height:78px; border-radius:50%;
+    background:radial-gradient(ellipse at center, #fde68a 0%, #f59e0b 10%, #1e1b4b 34%, #0b0a24 70%);
+    box-shadow:0 0 0 6px #241f55, 0 0 0 9px #e8c773, 0 0 40px 8px rgba(251,191,36,.35), 0 18px 30px rgba(0,0,0,.5); z-index:5; }
+  .portal.pulse { animation:portalpulse 1.2s ease-out; }
+  @keyframes portalpulse { 0%{ box-shadow:0 0 0 6px #241f55,0 0 0 9px #e8c773,0 0 80px 30px rgba(251,191,36,.7),0 18px 30px rgba(0,0,0,.5);} 100%{} }
+  .bot { position:absolute; width:150px; transform:translate(-50%,-100%); transition:filter .4s, opacity .4s; cursor:pointer; }
+  .bot .ped { position:absolute; left:50%; bottom:-14px; transform:translateX(-50%); width:136px; height:40px; border-radius:50%;
+    background:radial-gradient(ellipse at 50% 35%, #3d3488, #1f1a4e 70%); box-shadow:0 10px 18px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.08); }
+  .bot .ring { position:absolute; left:50%; bottom:-10px; transform:translateX(-50%); width:120px; height:30px; border-radius:50%; opacity:0; transition:opacity .4s; }
+  .bot.busy .ring { opacity:1; box-shadow:0 0 22px 6px rgba(52,211,153,.55); }
+  .bot.blocked .ring { opacity:1; box-shadow:0 0 22px 6px rgba(248,113,113,.65); }
+  .bot svg { position:relative; display:block; width:150px; height:150px; filter:drop-shadow(0 10px 10px rgba(0,0,0,.35)); }
+  .bot.busy svg { animation:hop .9s ease-in-out infinite; }
+  .bot.idle svg { animation:breathe 3.6s ease-in-out infinite; }
+  .bot.offline { filter:grayscale(1) brightness(.55); }
+  @keyframes hop { 0%,100%{ transform:translateY(0) scale(1,1);} 40%{ transform:translateY(-14px) scale(.97,1.03);} 70%{ transform:translateY(0) scale(1.04,.96);} }
+  @keyframes breathe { 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.025,.985);} }
+  .bot .name { position:absolute; left:50%; bottom:-58px; text-align:center; transform:translateX(-50%); white-space:nowrap; font-size:13px; font-weight:700;
+    background:rgba(15,12,40,.85); border:1px solid var(--line); padding:3px 10px; border-radius:999px; }
+  .bot .state { font-weight:500; color:var(--muted); margin-left:6px; }
+  .bot .zz { position:absolute; right:10px; top:6px; font-size:16px; color:#c4b5fd; opacity:0; font-weight:800; }
+  .bot.idle .zz { animation:zz 3s ease-in-out infinite; }
+  @keyframes zz { 0%{opacity:0; transform:translate(0,6px);} 30%{opacity:.9;} 100%{opacity:0; transform:translate(10px,-18px);} }
+  .bot .bang { position:absolute; right:12px; top:4px; width:26px; height:26px; border-radius:50%; background:#ef4444; color:#fff; font-weight:900;
+    display:none; align-items:center; justify-content:center; box-shadow:0 0 12px #ef4444; }
+  .bot.blocked .bang { display:flex; }
+  .bubble { position:absolute; left:50%; bottom:162px; transform:translateX(-50%); width:230px; padding:9px 11px; border-radius:14px;
+    background:rgba(250,248,255,.96); color:#1e1b4b; font-size:12px; line-height:1.35; box-shadow:0 10px 24px rgba(0,0,0,.35);
+    opacity:0; pointer-events:none; transition:opacity .35s, transform .35s; }
+  .bubble::after { content:""; position:absolute; left:50%; bottom:-7px; transform:translateX(-50%); border:7px solid transparent; border-top-color:rgba(250,248,255,.96); border-bottom:0; }
+  .bubble .tg { font-weight:800; font-size:10px; letter-spacing:.04em; text-transform:uppercase; margin-right:5px; }
+  .bot.talk .bubble, .bot:hover .bubble { opacity:1; transform:translateX(-50%) translateY(-4px); }
+  .orb { position:absolute; width:16px; height:16px; border-radius:50%; background:radial-gradient(circle,#fff,#c4b5fd 45%,#8b5cf6 70%,transparent 72%);
+    box-shadow:0 0 18px 6px rgba(167,139,250,.75); z-index:999; pointer-events:none; transform:translate(-50%,-50%);
+    transition:left 1.3s cubic-bezier(.45,.05,.3,1), top 1.3s cubic-bezier(.45,-.4,.3,1); }
+  .strip { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .mr { font-size:12px; border:1px solid var(--line); border-radius:10px; padding:6px 10px; background:rgba(20,16,48,.7); color:var(--muted); }
+  .mr b { color:var(--text); }
+  .right { border-left:1px solid var(--line); background:var(--panel); backdrop-filter:blur(10px); display:flex; flex-direction:column; min-height:0; }
+  .right h2 { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:16px 18px 8px; }
+  .asks { margin:0 14px; }
+  .ask { border:1px solid rgba(251,191,36,.45); background:rgba(251,191,36,.09); border-radius:12px; padding:9px 11px; margin-bottom:8px; font-size:13px; }
+  .ask small { color:#fcd34d; font-weight:700; }
+  .none { color:var(--muted); font-size:13px; margin:0 18px; }
+  .chat { flex:1; overflow-y:auto; padding:4px 14px 18px; }
+  .msg { display:grid; grid-template-columns:30px 1fr; gap:9px; padding:8px 4px; border-bottom:1px solid rgba(167,139,250,.12); font-size:13px; }
+  .av { width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; color:#1e1b4b; }
+  .meta { color:var(--muted); font-size:11.5px; margin-bottom:2px; }
+  .meta b { color:var(--text); }
+  .chip { display:inline-block; font-size:10.5px; font-weight:800; padding:1px 7px; border-radius:999px; margin-left:4px; }
+  .t-TASK{background:#312e81;color:#c7d2fe} .t-DONE{background:#064e3b;color:#a7f3d0} .t-REVIEW{background:#1e3a8a;color:#bfdbfe}
+  .t-ASK{background:#78350f;color:#fde68a} .t-BLOCKED{background:#7f1d1d;color:#fecaca} .t-ONLINE{background:#334155;color:#e2e8f0}
+  .t-RESOLVED{background:#14532d;color:#bbf7d0} .t-NOTE{background:#3f3f46;color:#e4e4e7}
+  .card { position:absolute; left:18px; bottom:18px; width:340px; background:rgba(15,12,40,.92); border:1px solid var(--line); border-radius:16px; padding:14px; display:none; z-index:1000; font-size:13px; }
+  .card h3 { margin:0 0 2px; font-size:16px; } .card .muted { color:var(--muted); }
+  .card ul { margin:8px 0 0; padding-left:18px; } .card .x { float:right; cursor:pointer; color:var(--muted); }
+  .foot { color:var(--muted); font-size:11px; padding:8px 18px 12px; border-top:1px solid var(--line); }
+  a { color:#c4b5fd; }
+  .bot .role { display:block; font-weight:500; font-size:11px; color:#c4b5fd; text-align:center; }
+  .bot .now { position:absolute; left:50%; bottom:-92px; transform:translateX(-50%); width:210px; text-align:center; font-size:11.5px; line-height:1.3;
+    color:#e9e5ff; background:rgba(15,12,40,.7); border:1px dashed rgba(167,139,250,.35); border-radius:10px; padding:4px 8px; }
+  .bot .now b { color:#fbbf24; font-weight:700; }
+  .filters { display:flex; gap:6px; margin:0 18px 6px; }
+  .fbtn { border:1px solid var(--line); background:transparent; color:var(--muted); border-radius:999px; padding:4px 10px; font-size:12px; cursor:pointer; }
+  .fbtn.on { background:var(--violet); color:#1e1b4b; border-color:var(--violet); font-weight:700; }
+  .line { display:grid; grid-template-columns:34px 1fr; gap:10px; padding:9px 4px; }
+  .say { background:rgba(255,255,255,.06); border:1px solid rgba(167,139,250,.18); border-radius:4px 14px 14px 14px; padding:8px 11px; font-size:13.5px; line-height:1.4; }
+  .say.k-ASK { border-color:rgba(251,191,36,.6); background:rgba(251,191,36,.10); }
+  .say.k-BLOCKED { border-color:rgba(248,113,113,.6); background:rgba(248,113,113,.10); }
+  .say.k-DONE { border-color:rgba(52,211,153,.45); }
+  .who { font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .who b { color:var(--text); font-size:12.5px; }
+  .verb { font-weight:700; }
+  .v-TASK{color:#a5b4fc} .v-DONE{color:#6ee7b7} .v-REVIEW{color:#93c5fd} .v-ASK{color:#fcd34d} .v-BLOCKED{color:#fca5a5} .v-ONLINE{color:#cbd5e1} .v-RESOLVED{color:#86efac} .v-NOTE{color:#d4d4d8} .v-NOW{color:#fbbf24}
+  .ask .n { display:inline-flex; width:22px; height:22px; border-radius:50%; background:#fbbf24; color:#1e1b4b; font-weight:800; align-items:center; justify-content:center; margin-right:6px; font-size:12px; }
+  .glance { display:grid; grid-template-columns:1fr 2.2fr 1.4fr; gap:10px; margin-top:12px; }
+  .gl { border:1px solid var(--line); background:rgba(20,16,48,.7); border-radius:14px; padding:10px 12px; font-size:13px; }
+  .gl .k { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.06em; margin-bottom:4px; }
+  .gl .v { font-weight:700; font-size:15px; }
+</style>
+</head>
+<body>
+<div class="stars"></div>
+<div class="app">
+  <section class="left">
+    <div class="hero">
+      <div class="pill" style="display:inline-flex"><span class="dot"></span><span id="clock">QA room</span></div>
+      <h1><span id="title">Cả nhóm</span> <span class="grad">chung một phòng.</span></h1>
+      <div class="sub" id="headline">Đang đọc…</div>
+      <div class="glance" id="glance"></div>
+    </div>
+    <div class="topbar">
+      <div class="pill"><span class="dot"></span><b>QA room</b> · kéo chuột hoặc dùng phím ← → để xoay · bấm vào một bạn để xem chi tiết</div>
+      <div class="grow"></div>
+      <button class="btn" id="pause">⏸ Tạm dừng</button>
+      <button class="btn" id="reset">⟲</button>
+      <a class="btn" href="board" style="text-decoration:none">Bảng chi tiết</a>
+    </div>
+    <div class="stage" id="stage" tabindex="0">
+      <div class="floor"></div>
+      <div class="portal" id="portal"></div>
+      <div class="card" id="card"></div>
+    </div>
+    <div class="strip" id="strip"></div>
+  </section>
+  <aside class="right">
+    <h2 id="askh">Chờ quyết định</h2>
+    <div class="asks" id="asks"></div>
+    <h2>Trò chuyện trong phòng</h2>
+    <div class="filters"><button class="fbtn on" data-f="key">Chỉ việc quan trọng</button><button class="fbtn" data-f="all">Tất cả</button></div>
+    <div class="chat" id="chat"></div>
+    <div class="foot" id="foot"></div>
+  </aside>
+</div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="fur" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="1" seed="8" result="n2"/>
+      <feColorMatrix in="n2" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 -.18" result="speck"/>
+      <feComposite in="speck" in2="d" operator="in" result="speckIn"/>
+      <feMerge><feMergeNode in="d"/><feMergeNode in="speckIn"/></feMerge>
+    </filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="1.2"/></filter>
+    <radialGradient id="shade" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient>
+    <radialGradient id="orbg" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#f0abfc"/><stop offset=".7" stop-color="#818cf8"/><stop offset="1" stop-color="#4338ca"/></radialGradient>
+  </defs>
+</svg>
+
+<script>
+const SKINS = {
+  "white": { color:"#f8fafc", av:"#f1f5f9", svg:`
+    <g filter="url(#fur)"><circle cx="75" cy="80" r="52" fill="#f4f4f5"/></g><circle cx="75" cy="80" r="52" fill="url(#shade)"/>
+    <ellipse cx="60" cy="70" rx="6" ry="10" fill="#111"/><ellipse cx="88" cy="70" rx="6" ry="10" fill="#111"/>
+    <circle cx="58" cy="66" r="2" fill="#fff"/><circle cx="86" cy="66" r="2" fill="#fff"/>
+    <g transform="translate(112 104)"><circle r="15" fill="#f97316"/><circle r="10" fill="#fdba74"/>
+    <path d="M0,-6 L1.8,-1.8 L6,-1.6 L2.8,1.2 L3.8,5.6 L0,3.2 L-3.8,5.6 L-2.8,1.2 L-6,-1.6 L-1.8,-1.8Z" fill="#fff"/></g>` },
+  "blue": { color:"#60a5fa", av:"#93c5fd", svg:`
+    <g filter="url(#fur)"><ellipse cx="75" cy="86" rx="46" ry="48" fill="#3b82f6"/>
+    <ellipse cx="38" cy="96" rx="12" ry="16" fill="#3b82f6"/><ellipse cx="112" cy="96" rx="12" ry="16" fill="#3b82f6"/>
+    <ellipse cx="58" cy="132" rx="11" ry="7" fill="#2563eb"/><ellipse cx="92" cy="132" rx="11" ry="7" fill="#2563eb"/></g>
+    <ellipse cx="75" cy="86" rx="46" ry="48" fill="url(#shade)"/>
+    <circle cx="63" cy="84" r="5" fill="#0b1020"/><circle cx="87" cy="84" r="5" fill="#0b1020"/><circle cx="61.5" cy="82.5" r="1.5" fill="#fff"/><circle cx="85.5" cy="82.5" r="1.5" fill="#fff"/>
+    <path d="M68,97 Q75,101 82,97" stroke="#0b1020" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <g><ellipse cx="72" cy="46" rx="40" ry="14" fill="#111827"/><ellipse cx="72" cy="42" rx="34" ry="13" fill="#1f2937"/><circle cx="72" cy="30" r="5" fill="#111827"/></g>` },
+  "cream": { color:"#e7dccb", av:"#f5efe6", svg:`
+    <g filter="url(#fur)"><circle cx="75" cy="82" r="50" fill="#e9e1d3"/>
+    <ellipse cx="30" cy="58" rx="13" ry="8" fill="#e9e1d3" transform="rotate(-25 30 58)"/><ellipse cx="120" cy="58" rx="13" ry="8" fill="#e9e1d3" transform="rotate(25 120 58)"/></g>
+    <circle cx="75" cy="82" r="50" fill="url(#shade)"/>
+    <ellipse cx="75" cy="78" rx="28" ry="24" fill="#f8f3ea"/>
+    <path d="M62,74 q4,-5 8,0" stroke="#111" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M80,74 q4,-5 8,0" stroke="#111" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <ellipse cx="58" cy="84" rx="6" ry="3.5" fill="#fda4af" opacity=".7"/><ellipse cx="92" cy="84" rx="6" ry="3.5" fill="#fda4af" opacity=".7"/>
+    <path d="M70,86 Q75,90 80,86" stroke="#111" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <circle cx="75" cy="112" r="13" fill="url(#orbg)"/><circle cx="71" cy="108" r="3" fill="#fff" opacity=".9"/>` },
+  "coral": { color:"#f97366", av:"#fda4af", svg:`
+    <g filter="url(#fur)"><circle cx="75" cy="82" r="50" fill="#ef6a5b"/><ellipse cx="28" cy="96" rx="11" ry="14" fill="#ef6a5b"/></g>
+    <circle cx="75" cy="82" r="50" fill="url(#shade)"/>
+    <path d="M40,96 C46,60 64,58 62,78 C60,96 46,92 56,70 C66,48 86,56 82,80 C80,96 70,92 78,74 C86,56 110,66 108,86 C106,100 94,98 112,92"
+      stroke="#141414" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` },
+};
+const GENERIC = (c) => ({ color:c, av:c, svg:`<g filter="url(#fur)"><circle cx="75" cy="82" r="48" fill="${c}"/></g><circle cx="75" cy="82" r="48" fill="url(#shade)"/>
+  <circle cx="62" cy="78" r="5" fill="#111"/><circle cx="88" cy="78" r="5" fill="#111"/>` });
+const PALETTE = ["#a78bfa","#34d399","#fbbf24","#f472b6"];
+const STATE_VI = { busy:"đang làm", idle:"đang chờ", offline:"đã tắt", blocked:"bị chặn" };
+const TAG_VI = { TASK:"giao việc", DONE:"xong", REVIEW:"review", "ASK":"hỏi", BLOCKED:"bị chặn", ONLINE:"vào ca", RESOLVED:"đã quyết", NOTE:"ghi chú", NOW:"đang làm" };
+const VERB = { TASK:"giao việc cho", DONE:"báo xong với", REVIEW:"gửi nhận xét cho", "ASK":"hỏi @", BLOCKED:"bị chặn, báo", ONLINE:"vào ca, báo", RESOLVED:"ghi lại quyết định của @", NOTE:"ghi chú cho", NOW:"đang làm" };
+const KEY_TAGS = new Set(["ASK","DONE","BLOCKED","RESOLVED","REVIEW"]);
+let filter = "key";
+
+const stage = document.getElementById("stage"), portal = document.getElementById("portal"), card = document.getElementById("card");
+let angle = -Math.PI/2, paused = false, dragging = false, lastX = 0, bots = {}, order = [], seen = null, state = null;
+
+function skin(name, i) { const s = state && state.sessions.find(x => x.name === name); return SKINS[s && s.skin] || GENERIC(PALETTE[Math.max(i, 0) % PALETTE.length]); }
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c])); }
+
+function ensureBots(sessions) {
+  sessions.forEach((s, i) => {
+    if (bots[s.name]) return;
+    const el = document.createElement("div");
+    el.className = "bot idle";
+    el.innerHTML = `<div class="ring"></div><div class="ped"></div><div class="bubble"></div>
+      <svg viewBox="0 0 150 150">${skin(s.name, i).svg}</svg><div class="zz">z</div><div class="bang">!</div>
+      <div class="name">${esc(s.name)}<span class="state"></span><span class="role">${esc(s.short || "")}</span></div>`;
+    el.addEventListener("click", (e) => { e.stopPropagation(); showCard(s.name); });
+    stage.appendChild(el);
+    bots[s.name] = el; order.push(s.name);
+  });
+}
+
+function layout() {
+  const W = stage.clientWidth, H = stage.clientHeight, cx = W/2, cy = H*0.52, rx = W*0.33, ry = H*0.16;
+  order.forEach((name, i) => {
+    const a = angle + i * (2*Math.PI / order.length);
+    const x = cx + rx*Math.cos(a), y = cy + ry*Math.sin(a) + 20;
+    const depth = (Math.sin(a) + 1) / 2;            // 0 = back, 1 = front
+    const sc = 0.9 + 0.45*depth;
+    const el = bots[name];
+    el.style.left = x + "px"; el.style.top = y + "px";
+    el.style.transform = `translate(-50%,-100%) scale(${sc})`;
+    el.style.zIndex = String(Math.round(10 + depth*100) + (depth > 0.5 ? 10 : 0));
+    el.dataset.x = x; el.dataset.y = y - 110*sc;
+  });
+  portal.style.zIndex = "9";
+}
+
+function render(st) {
+  state = st;
+  document.getElementById("headline").textContent = st.headline;
+  document.getElementById("clock").textContent = "Cập nhật " + st.now;
+  ensureBots(st.sessions);
+  st.sessions.forEach((s) => {
+    const el = bots[s.name];
+    el.className = "bot " + s.state + (el.classList.contains("talk") ? " talk" : "");
+    el.querySelector(".state").textContent = " · " + (STATE_VI[s.state] || s.state);
+    const b = el.querySelector(".bubble");
+    b.innerHTML = s.last ? `<span class="tg">${esc(TAG_VI[s.last.tag] || s.last.tag)}</span>${esc(s.last.text.slice(0,150))}<div style="color:#6b7280;margin-top:3px">${esc(s.last.ago)}</div>` : "Chưa có tin nào";
+  });
+  const asks = document.getElementById("asks");
+  asks.innerHTML = st.asks.length ? st.asks.map((a, i) => `<div class="ask"><span class="n">${i + 1}</span><small>${esc(a.from)} hỏi · ${esc(a.ago)}</small><br>${esc(a.text)}</div>`).join("")
+    : `<div class="none">Không có việc nào đang chờ.</div>`;
+  const chat = document.getElementById("chat"), atBottom = chat.scrollTop + chat.clientHeight >= chat.scrollHeight - 30;
+  const shown = st.events.filter(e => filter === "all" || KEY_TAGS.has(e.tag));
+  chat.innerHTML = shown.map(e => {
+    const i = order.indexOf(e.from), sk = skin(e.from, i < 0 ? 0 : i);
+    const verb = (VERB[e.tag] || e.tag).replace("@", st.owner), to = (e.to && !["ASK","RESOLVED","NOW"].includes(e.tag)) ? ` <b>${esc(e.to)}</b>` : "";
+    return `<div class="line"><div class="av" style="background:${sk.av}">${esc(e.from.slice(0,2).toUpperCase())}</div>
+      <div><div class="who"><b>${esc(e.from)}</b> <span class="verb v-${esc(e.tag)}">${esc(verb)}</span>${to} · ${esc(e.ago)} (${esc(e.hhmm)})</div>
+      <div class="say k-${esc(e.tag)}">${esc(e.text)}</div></div></div>`;
+  }).join("") || `<div class="none">Chưa có gì.</div>`;
+  if (atBottom || seen === null) chat.scrollTop = chat.scrollHeight;
+  const busy = st.sessions.filter(x => x.state === "busy").map(x => x.name), blocked = st.sessions.filter(x => x.state === "blocked").map(x => x.name);
+  const lastDone = [...st.events].reverse().find(e => e.tag === "DONE");
+  document.getElementById("glance").innerHTML = `
+    <div class="gl"><div class="k">Chờ ${esc(st.owner)} quyết</div><div class="v">${st.asks.length ? st.asks.length + " việc (xem cột phải)" : "Không có"}</div></div>
+    <div class="gl"><div class="k">Ai đang làm gì</div>${st.sessions.map(x => `<div style="margin:3px 0;font-size:12.5px"><b>${esc(x.name)}</b> <span style="color:${x.state === "busy" ? "#6ee7b7" : x.state === "blocked" ? "#fca5a5" : "#a59fd0"}">(${esc(STATE_VI[x.state] || x.state)})</span>: ${x.now ? esc(x.now.text.slice(0, 70)) : "chưa có việc"}</div>`).join("")}</div>
+    <div class="gl"><div class="k">Vừa xong</div><div class="v" style="font-size:13px;font-weight:600">${lastDone ? esc(lastDone.from) + ": " + esc(lastDone.text.slice(0, 80)) : "Chưa có"}</div></div>`;
+  document.getElementById("strip").innerHTML = st.branches.map(b => `<div class="mr"><b>${esc(b.name)}</b> · sửa lần cuối ${esc(b.ago)}${b.subject ? " · " + esc(b.subject) : ""}</div>`).join("");
+  document.getElementById("title").textContent = st.title;
+  document.getElementById("askh").textContent = "Chờ " + st.owner + " quyết";
+  document.getElementById("foot").textContent = st.foot;
+  // new events since last poll fly across the room
+  if (seen !== null) {
+    st.events.filter(e => !seen.has(e.id)).forEach((e, k) => setTimeout(() => fly(e), k * 500));
+  }
+  seen = new Set(st.events.map(e => e.id));
+  layout();
+}
+
+function fly(e) {
+  const a = bots[e.from]; if (!a) return;
+  a.classList.add("talk"); setTimeout(() => a.classList.remove("talk"), 9000);
+  const target = e.to && bots[e.to] ? bots[e.to] : null;
+  const orb = document.createElement("div"); orb.className = "orb";
+  orb.style.left = a.dataset.x + "px"; orb.style.top = a.dataset.y + "px";
+  stage.appendChild(orb);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (target) { orb.style.left = target.dataset.x + "px"; orb.style.top = target.dataset.y + "px"; }
+    else { orb.style.left = (stage.clientWidth/2) + "px"; orb.style.top = (stage.clientHeight*0.52) + "px";
+      portal.classList.remove("pulse"); void portal.offsetWidth; portal.classList.add("pulse"); }
+  }));
+  setTimeout(() => { orb.remove(); if (target) { target.classList.add("talk"); setTimeout(() => target.classList.remove("talk"), 5000); } }, 1400);
+}
+
+function showCard(name) {
+  const s = state && state.sessions.find(x => x.name === name); if (!s) return;
+  card.innerHTML = `<span class="x" onclick="document.getElementById('card').style.display='none'">✕</span>
+    <h3>${esc(s.name)}</h3><div class="muted">${esc(s.role)} · ${esc(s.model)} · ${esc(STATE_VI[s.state] || s.state)} (CPU ${s.cpu}%)</div>
+    <div style="margin-top:8px"><b>Việc trong bảng</b></div><ul>${s.tasks.length ? s.tasks.map(t => `<li>${esc(t)}</li>`).join("") : "<li class='muted'>Không có</li>"}</ul>
+    ${s.last ? `<div style="margin-top:8px"><b>Tin gần nhất</b> (${esc(s.last.ago)})</div><div class="muted">${esc(s.last.text)}</div>` : ""}`;
+  card.style.display = "block";
+}
+
+async function poll() {
+  try { const r = await fetch("api/state", { cache:"no-store" }); render(await r.json()); }
+  catch (e) { document.getElementById("headline").textContent = "Mất kết nối tới dashboard.py: " + e; }
+}
+
+stage.addEventListener("mousedown", e => { dragging = true; lastX = e.clientX; });
+window.addEventListener("mouseup", () => dragging = false);
+window.addEventListener("mousemove", e => { if (!dragging) return; angle += (e.clientX - lastX) * 0.008; lastX = e.clientX; layout(); });
+stage.addEventListener("click", () => card.style.display = "none");
+window.addEventListener("keydown", e => { if (e.key === "ArrowLeft") { angle -= 0.12; layout(); } if (e.key === "ArrowRight") { angle += 0.12; layout(); } });
+document.getElementById("pause").onclick = (e) => { paused = !paused; e.target.textContent = paused ? "▶ Xoay tiếp" : "⏸ Tạm dừng"; };
+document.querySelectorAll(".fbtn").forEach(b => b.onclick = () => { filter = b.dataset.f; document.querySelectorAll(".fbtn").forEach(x => x.classList.toggle("on", x === b)); if (state) render(state); });
+document.getElementById("reset").onclick = () => { angle = -Math.PI/2; layout(); };
+window.addEventListener("resize", layout);
+setInterval(() => { if (!paused && !dragging) { angle += 0.0025; layout(); } }, 40);
+poll(); setInterval(poll, 4000);
+</script>
+</body>
+</html>

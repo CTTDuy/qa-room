@@ -1,0 +1,18 @@
+[
+  {"from": "lead", "to": "tester", "tag": "TASK", "text": "Viết test case cho màn đăng ký tài khoản của cửa hàng sách mẫu."},
+  {"from": "lead", "to": "reviewer", "tag": "TASK", "text": "Review bộ test case giỏ hàng, rồi chạy lại 3 lỗi cũ."},
+  {"from": "helper", "to": "lead", "tag": "ONLINE", "text": "Đã vào ca, đang chờ việc."},
+  {"from": "tester", "tag": "NOW", "text": "Đang viết các trường hợp mật khẩu yếu và email trùng."},
+  {"from": "reviewer", "to": "tester", "tag": "REVIEW", "text": "Bộ giỏ hàng thiếu trường hợp số lượng bằng 0. Hai case trùng nhau, nên gộp lại."},
+  {"from": "tester", "to": "lead", "tag": "DONE", "text": "Xong 14 test case đăng ký, đã ghi vào bảng."},
+  {"from": "reviewer", "tag": "ASK", "key": "q1", "text": "Lỗi tính phí giao hàng còn lặp lại. Báo ngay cho nhóm phát triển hay chờ bản sửa ngày mai?"},
+  {"from": "lead", "to": "helper", "tag": "TASK", "text": "Lập danh sách 20 sản phẩm mẫu để dùng làm dữ liệu test."},
+  {"from": "helper", "tag": "NOW", "text": "Đang gom danh sách sản phẩm mẫu."},
+  {"from": "tester", "to": "lead", "tag": "BLOCKED", "key": "b1", "text": "Môi trường thử không đăng nhập được, chưa chạy tiếp được."},
+  {"from": "helper", "to": "lead", "tag": "DONE", "text": "Đã có 20 sản phẩm mẫu, đủ cả hàng hết kho và hàng giảm giá."},
+  {"from": "lead", "tag": "RESOLVED", "ref": "q1", "text": "Chủ phòng chọn: báo ngay cho nhóm phát triển."},
+  {"from": "lead", "tag": "RESOLVED", "ref": "b1", "text": "Môi trường thử đã chạy lại, tester làm tiếp được."},
+  {"from": "reviewer", "to": "lead", "tag": "DONE", "text": "Đã chạy lại 3 lỗi cũ: 2 lỗi đã hết, 1 lỗi còn."},
+  {"from": "tester", "tag": "NOW", "text": "Đang chạy bộ đăng ký trên môi trường thử."},
+  {"from": "lead", "tag": "NOTE", "to": "reviewer", "text": "Nhớ ghi rõ bước tái hiện cho lỗi còn lại."}
+]
