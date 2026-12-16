@@ -2,8 +2,8 @@
 """QA room: one page that shows what each AI coding session in a small team is doing,
 what waits for the owner's decision, and what was said.
 
-  python3 dashboard.py --demo --serve 8770   scripted demo, nothing else needed
-  python3 dashboard.py --serve 8770          your own team (see README, config.json)
+  python3 dashboard.py --demo --serve 8780   scripted demo, nothing else needed
+  python3 dashboard.py --serve 8780          your own team (see README, config.json)
 
   /            the room (animated)
   /board       the same facts as plain tables
@@ -96,7 +96,7 @@ def sessions():
     rows = json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
     for s in rows:
         o = ""
-        if str(s.get("pid", "")).isdigit():
+        if str(s.get("pid", "")).isdigit() and int(s["pid"]) > 0:   # 0 or missing = not registered yet
             o = subprocess.run(["ps", "-p", str(s["pid"]), "-o", "pcpu="], capture_output=True, text=True).stdout.strip()
         s["alive"] = bool(o)
         try:
@@ -300,7 +300,7 @@ class H(http.server.BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="QA room dashboard")
-    ap.add_argument("--serve", type=int, default=8770, help="port on 127.0.0.1 (default 8770)")
+    ap.add_argument("--serve", type=int, default=8780, help="port on 127.0.0.1 (default 8780)")
     ap.add_argument("--demo", action="store_true", help="scripted demo data, no setup")
     ap.add_argument("--config", default=str(HERE / "config.json"))
     a = ap.parse_args()

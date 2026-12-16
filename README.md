@@ -12,8 +12,8 @@ listens on `127.0.0.1` and only reads local files.
 ## Try it
 
 ```bash
-python3 dashboard.py --demo --serve 8770
-# open http://127.0.0.1:8770/
+python3 dashboard.py --demo --serve 8780
+# open http://127.0.0.1:8780/
 ```
 
 Demo mode plays a scripted conversation (`demo/script.json`) in a loop, so you can see the
@@ -53,7 +53,7 @@ you / lead ─edit──▶ data/board.md  ─┼─▶ dashboard.py ──▶ /
    `data/` and `config.json` are git-ignored, so your real tasks never get committed.
 
 2. List your sessions in `data/sessions.json`: `name`, `pid` (the process id of that session's
-   terminal program, e.g. from `pgrep -fl claude`), `role`, `short` (label under the character),
+   terminal program, e.g. from `pgrep -fl claude`; `0` means "not registered", shown as offline), `role`, `short` (label under the character),
    `model` (free text) and optionally `skin` (`white`, `blue`, `cream`, `coral`; others get a plain
    coloured one). The file is re-read on every request, so you can edit it while the page is open.
 
@@ -64,7 +64,7 @@ you / lead ─edit──▶ data/board.md  ─┼─▶ dashboard.py ──▶ /
    > `python3 /path/to/qa-room/log.py --from <your name> --to <their name> --tag <TAG> --text "<one or two plain sentences>"`.
    > When you start a new piece of work, log a `NOW` line that says what you are doing.
 
-4. Start the page: `python3 dashboard.py --serve 8770`.
+4. Start the page: `python3 dashboard.py --serve 8780`.
 
 ### Tags
 
@@ -77,7 +77,9 @@ you / lead ─edit──▶ data/board.md  ─┼─▶ dashboard.py ──▶ /
 | `ASK` | A question only the owner can answer. Stays in "waiting" until resolved. |
 | `BLOCKED` | The session cannot continue. Its character turns red until resolved. |
 | `RESOLVED` | Closes an `ASK` or `BLOCKED`: pass `--ref <id>` (the id `log.py` printed for it). |
-| `ONLINE`, `NOTE` | A session came online; a side note. Hidden unless you switch the chat filter to "all". |
+| `ONLINE`, `NOTE` | A session came online; a side note. |
+
+The chat column shows `ASK`, `DONE`, `BLOCKED`, `RESOLVED` and `REVIEW` by default; the "Tất cả" filter adds the rest.
 
 ### config.json
 
