@@ -67,7 +67,7 @@
   .sb.hit svg { transform:scale(1.18); }
   .sb .nm { font-size:11px; font-weight:700; margin-top:-2px; white-space:nowrap; }
   .sb .st { font-size:10px; color:var(--mut); }
-  .sb.duy .face { width:50px; height:50px; margin:3px auto; border-radius:50%; background:#16132e; color:#fff; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:15px; box-shadow:0 0 0 3px #ffd479; }
+  .sb.owner .face { width:50px; height:50px; margin:3px auto; border-radius:50%; background:#16132e; color:#fff; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:15px; box-shadow:0 0 0 3px #ffd479; }
   .say2 { position:absolute; bottom:112px; left:50%; transform:translateX(-50%) translateY(4px); width:190px; padding:6px 8px; border-radius:10px; background:#16132e; color:#efeaff;
     font-size:11px; line-height:1.3; text-align:left; opacity:0; transition:opacity .3s, transform .3s; pointer-events:none; z-index:5; }
   .say2::after { content:""; position:absolute; left:50%; bottom:-6px; transform:translateX(-50%); border:6px solid transparent; border-top-color:#16132e; border-bottom:0; }
@@ -111,8 +111,8 @@
   .stage .lane { display:none; }
   .stage svg.fan { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
   .sb { top:96px !important; }
-  .sb.duy { top:2px !important; }
-  .sb.duy .face { width:46px; height:46px; font-size:14px; }
+  .sb.owner { top:2px !important; }
+  .sb.owner .face { width:46px; height:46px; font-size:14px; }
   .sb .say2 { display:none; }
   .caption { margin-top:2px; border-radius:10px; background:#16132e; color:#efeaff; font-size:12px; padding:7px 10px; line-height:1.35; }
   .caption span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; min-height:32px; }
@@ -293,7 +293,7 @@ function buildStage(st) {
       + `<line x1="12" y1="126" x2="88" y2="126" stroke="rgba(124,92,255,.25)" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>`;
     names.forEach((n, i) => {
       const el = document.createElement("div");
-      el.className = "sb" + (n === "@owner" ? " duy" : "");
+      el.className = "sb" + (n === "@owner" ? " owner" : "");
       el.style.left = xs[n] + "%";
       el.innerHTML = `<div class="say2"></div>${n === "@owner" ? `<div class="face">${esc(OWNER.slice(0, 2).toUpperCase())}</div>` : svg(n, i)}<div class="nm">${esc(n === "@owner" ? OWNER : n)}</div><div class="st"></div>`;
       stage.appendChild(el); nodes[n] = el;
