@@ -4,6 +4,12 @@ One local page that shows a small team of AI coding sessions (for example severa
 sessions, each with its own role) working in the same "room": who is busy, who is blocked, what
 each one is doing now, which questions wait for your decision, and what they said to each other.
 
+Two designs over the same data. The loop (`/`):
+
+![The loop page in demo mode](docs/loop.png)
+
+The room (`/room`), the first design, kept as it was:
+
 ![The room in demo mode](docs/room.png)
 
 Python standard library only. No build step, no account, nothing leaves your machine: the server
@@ -21,15 +27,16 @@ characters hop, the message orbs fly and the "waiting for you" list fill and emp
 
 | Address | What it shows |
 |---|---|
-| `/` | The room. Drag or use ← → to turn it, click a character for details. |
+| `/` | The loop: today's counters, the steps of the work loop, messages flying between the sessions and you, sessions and services, and the last five events. |
+| `/room` | The room. Drag or use ← → to turn it, click a character for details. |
 | `/board` | The same facts as plain tables. |
-| `/api/state` | The JSON the room polls every 4 seconds. |
+| `/api/state` | The JSON both pages poll. |
 
 ## How it works
 
 ```
 sessions ──log.py──▶ data/log.jsonl ─┐
-you / lead ─edit──▶ data/board.md  ─┼─▶ dashboard.py ──▶ /api/state ──▶ room.html
+you / lead ─edit──▶ data/board.md  ─┼─▶ dashboard.py ──▶ /api/state ──▶ loop.html, room.html
             data/sessions.json + ps ─┘      (optional: git for-each-ref)
 ```
 
@@ -90,23 +97,28 @@ The chat column shows `ASK`, `DONE`, `BLOCKED`, `RESOLVED` and `REVIEW` by defau
 | `board`, `log`, `sessions` | under `data/` | File paths; relative paths start at this folder. |
 | `busy_cpu` | `1.5` | CPU % above which a session counts as busy. |
 | `board_sections` | `["Doing now", "Next"]` | Board headings whose tables are read. |
+| `services` | empty | Things the team depends on, shown on/off on the loop page: `[{"name": "Test env", "host": "127.0.0.1", "port": 3000, "note": "..."}]`. "On" means the port accepts a connection; checked every 15 seconds. |
+| `posted_pattern` | see file | A `DONE` whose text matches this regular expression counts as "posted / pushed" today. |
 | `git.repo`, `git.refs` | empty | Optional: a local repository and ref patterns (e.g. `refs/heads/test-cases/*`) to show the latest commit per branch. Read with `git for-each-ref`, no fetch. |
 
-The page text is in Vietnamese; the strings live at the top of `room.html` (`STATE_VI`, `TAG_VI`,
-`VERB`) and in `dashboard.py` (`TAG_VI`, `STATE_VI`).
+The page text is in Vietnamese; the strings live in the two HTML files (`STATE_VI`, `TAG_VI`,
+`VERB`, `SHORT`) and in `dashboard.py` (`TAG_VI`, `STATE_VI`).
 
 ## Files
 
 | File | Role |
 |---|---|
 | `dashboard.py` | Server and state builder. |
-| `room.html` | The room: one file, inline CSS, JS and SVG characters. |
+| `loop.html` | The loop page: one file, inline CSS, JS and SVG characters. |
+| `room.html` | The room page, same approach. |
 | `log.py` | Appends one event to the log (file lock, safe for several sessions at once). |
 | `demo/` | Scripted demo: sessions, conversation and board. |
 | `examples/` | Starting files for your own team. |
 
 ## Limits
 
+- The counters on the loop page cover today only, and "posted" is a text match on `DONE` lines, so it is approximate.
+- The first session in `sessions.json` is treated as the lead: resolved decisions fly to it.
 - Busy/idle is a CPU guess, not a real signal from the session.
 - A session that forgets to run `log.py` is invisible in the chat. The log is only as good as the habit.
 - macOS and Linux only (`ps`, `fcntl`).

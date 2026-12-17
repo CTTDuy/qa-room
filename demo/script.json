@@ -5,6 +5,7 @@
   {"from": "tester", "tag": "NOW", "text": "Đang viết các trường hợp mật khẩu yếu và email trùng."},
   {"from": "reviewer", "to": "tester", "tag": "REVIEW", "text": "Bộ giỏ hàng thiếu trường hợp số lượng bằng 0. Hai case trùng nhau, nên gộp lại."},
   {"from": "tester", "to": "lead", "tag": "DONE", "text": "Xong 14 test case đăng ký, đã ghi vào bảng."},
+  {"from": "tester", "to": "lead", "tag": "DONE", "text": "Đã push bộ test case đăng ký lên nhánh riêng."},
   {"from": "reviewer", "tag": "ASK", "key": "q1", "text": "Lỗi tính phí giao hàng còn lặp lại. Báo ngay cho nhóm phát triển hay chờ bản sửa ngày mai?"},
   {"from": "lead", "to": "helper", "tag": "TASK", "text": "Lập danh sách 20 sản phẩm mẫu để dùng làm dữ liệu test."},
   {"from": "helper", "tag": "NOW", "text": "Đang gom danh sách sản phẩm mẫu."},

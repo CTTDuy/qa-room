@@ -5,7 +5,8 @@ what waits for the owner's decision, and what was said.
   python3 dashboard.py --demo --serve 8780   scripted demo, nothing else needed
   python3 dashboard.py --serve 8780          your own team (see README, config.json)
 
-  /            the room (animated)
+  /            the loop: one work stream, who talks to whom, services
+  /room        the room (animated, the first design)
   /board       the same facts as plain tables
   /api/state   JSON the room polls every 4 seconds
 
@@ -35,6 +36,8 @@ DEFAULTS = {
     "busy_cpu": 1.5,
     "board_sections": ["Doing now", "Next"],
     "git": {"repo": "", "refs": [], "every_seconds": 120},
+    "services": [],                                   # [{"name", "host", "port", "note"}] shown as on/off
+    "posted_pattern": r"(?i)\bpush|posted|merged|đã đăng|đã gửi",   # a DONE matching this counts as "posted"
 }
 TAG_VI = {"TASK": "Giao việc", "DONE": "Xong", "REVIEW": "Review", "ASK": "Hỏi", "BLOCKED": "Bị chặn",
           "ONLINE": "Vào ca", "RESOLVED": "Đã quyết", "NOTE": "Ghi chú", "NOW": "Đang làm"}
@@ -43,6 +46,32 @@ STATE_VI = {"busy": "Đang làm", "idle": "Đang chờ", "offline": "Đã tắt"
 cfg = dict(DEFAULTS)
 demo = None            # Demo instance when --demo
 branches_cache = []
+services_cache = []
+
+
+def check_services():
+    """A service is 'on' when its TCP port accepts a connection."""
+    global services_cache
+    import socket
+    out = []
+    for v in cfg["services"]:
+        ok = False
+        try:
+            with socket.create_connection((v["host"], int(v["port"])), timeout=0.8):
+                ok = True
+        except (OSError, ValueError):
+            ok = False
+        out.append({"name": v["name"], "where": f'{v["host"]}:{v["port"]}', "note": v.get("note", ""), "ok": ok})
+    services_cache = out
+
+
+def service_loop():
+    while True:
+        try:
+            check_services()
+        except Exception:  # noqa: BLE001
+            pass
+        time.sleep(15)
 
 
 def path(key):
@@ -175,10 +204,21 @@ def state():
         if shown and (shown[-1]["from"], shown[-1]["tag"], shown[-1]["text"]) == (e["from"], e["tag"], e["text"]):
             continue
         shown.append(e)
+    today = now().date()
+    tev = [e for e in ev if e["t"].date() == today]
+    count = lambda tag: sum(e["tag"] == tag for e in tev)  # noqa: E731
+    posted = sum(e["tag"] == "DONE" and bool(re.search(cfg["posted_pattern"], e["text"])) for e in tev)
+    stats = {"msgs": len(tev), "tasks": count("TASK"), "done": count("DONE"), "asks": len(asks), "posted": posted}
+    steps = [{"k": "Hỏi", "n": count("ASK")}, {"k": "Giao việc", "n": count("TASK")}, {"k": "Soạn", "n": count("NOW")},
+             {"k": "Kiểm", "n": count("REVIEW")}, {"k": "Duyệt", "n": count("RESOLVED")}, {"k": "Đăng", "n": posted},
+             {"k": "Xong", "n": count("DONE")}]
+    for s in out:
+        s["today"] = {"done": sum(e["from"] == s["name"] and e["tag"] == "DONE" for e in tev)}
     foot = ("Chế độ demo: dữ liệu giả, tự chạy theo kịch bản." if demo else
             f"Dữ liệu chỉ ở máy này: bảng {cfg['board']}, nhật ký {cfg['log']}.") + ' "Đang làm / Đang chờ" ước theo CPU.'
     return {"now": now().strftime("%H:%M:%S"), "title": cfg["title"], "owner": cfg["owner"], "headline": head, "foot": foot,
-            "sessions": out, "tables": tables,
+            "sessions": out, "tables": tables, "stats": stats, "steps": steps,
+            "services": demo.services() if demo else services_cache,
             "asks": [{"from": a["from"], "text": a["text"], "ago": ago(a["t"])} for a in asks],
             "events": [{"id": e["id"], "from": e["from"], "to": e.get("to", ""), "tag": e["tag"], "text": e["text"],
                         "hhmm": e["t"].strftime("%H:%M"), "ago": ago(e["t"])} for e in shown[-80:]],
@@ -266,6 +306,12 @@ class Demo:
         with self.lock:
             return list(self.ev)
 
+    def services(self):
+        up = int(time.time() / 45) % 4 != 3     # the mock goes down for a while now and then
+        return [{"name": "Môi trường thử", "where": "127.0.0.1:3000", "note": "bản dựng mới nhất", "ok": True},
+                {"name": "Dữ liệu giả", "where": "127.0.0.1:18090", "note": "cửa hàng sách mẫu", "ok": up},
+                {"name": "Trang này", "where": "127.0.0.1", "note": "QA room", "ok": True}]
+
     def sessions(self):
         ev, out = self.events(), []
         for s in self.rows:
@@ -282,8 +328,8 @@ class H(http.server.BaseHTTPRequestHandler):
             body, ctype = json.dumps(state(), ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8"
         elif p == "/board":
             body, ctype = board_page().encode("utf-8"), "text/html; charset=utf-8"
-        elif p == "/":
-            body, ctype = (HERE / "room.html").read_bytes(), "text/html; charset=utf-8"
+        elif p in ("/", "/room"):
+            body, ctype = (HERE / ("loop.html" if p == "/" else "room.html")).read_bytes(), "text/html; charset=utf-8"
         else:
             self.send_error(404)
             return
@@ -313,5 +359,6 @@ if __name__ == "__main__":
         demo = Demo()
     else:
         threading.Thread(target=branch_loop, daemon=True).start()
+        threading.Thread(target=service_loop, daemon=True).start()
     print(f"http://127.0.0.1:{a.serve}/", flush=True)
     http.server.ThreadingHTTPServer(("127.0.0.1", a.serve), H).serve_forever()
