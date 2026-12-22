@@ -2,5 +2,6 @@
   {"name": "lead", "role": "Trưởng nhóm: chia việc, gom câu hỏi cho chủ phòng", "short": "Trưởng nhóm", "model": "model lớn", "skin": "white"},
   {"name": "tester", "role": "Viết test case", "short": "Viết test case", "model": "model lớn", "skin": "blue"},
   {"name": "reviewer", "role": "Kiểm tra lại: review, chạy lại lỗi", "short": "Kiểm tra lại", "model": "model lớn, ít suy nghĩ", "skin": "cream"},
-  {"name": "helper", "role": "Trợ lý: tra cứu, việc lặp lại", "short": "Trợ lý", "model": "model nhỏ", "skin": "coral"}
+  {"name": "helper", "role": "Trợ lý: tra cứu, việc lặp lại", "short": "Trợ lý", "model": "model nhỏ", "skin": "coral"},
+  {"name": "researcher", "role": "Đọc yêu cầu và bản thiết kế, chỉ đọc", "short": "Đọc yêu cầu", "model": "model lớn", "skin": "purple"}
 ]

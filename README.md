@@ -61,7 +61,7 @@ you / lead ─edit──▶ data/board.md  ─┼─▶ dashboard.py ──▶ /
 
 2. List your sessions in `data/sessions.json`: `name`, `pid` (the process id of that session's
    terminal program, e.g. from `pgrep -fl claude`; `0` means "not registered", shown as offline), `role`, `short` (label under the character),
-   `model` (free text) and optionally `skin` (`white`, `blue`, `cream`, `coral`; others get a plain
+   `model` (free text) and optionally `skin` (`white`, `blue`, `cream`, `coral`, `purple`; others get a plain
    coloured one). The file is re-read on every request, so you can edit it while the page is open.
 
 3. Tell every session to log each message it sends. A line like this in the session's
