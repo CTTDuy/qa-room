@@ -86,7 +86,7 @@ you / lead ─edit──▶ data/board.md  ─┼─▶ dashboard.py ──▶ /
 | `RESOLVED` | Closes an `ASK` or `BLOCKED`: pass `--ref <id>` (the id `log.py` printed for it). |
 | `ONLINE`, `NOTE` | A session came online; a side note. |
 
-The chat column shows `ASK`, `DONE`, `BLOCKED`, `RESOLVED` and `REVIEW` by default; the "Tất cả" filter adds the rest.
+In the room, the chat column shows `ASK`, `DONE`, `BLOCKED`, `RESOLVED` and `REVIEW` by default; the "Tất cả" filter adds the rest.
 
 ### config.json
 
