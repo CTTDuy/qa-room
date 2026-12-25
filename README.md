@@ -73,6 +73,30 @@ you / lead ─edit──▶ data/board.md  ─┼─▶ dashboard.py ──▶ /
 
 4. Start the page: `python3 dashboard.py --serve 8780`.
 
+### Give each session its role from a file
+
+Instead of pasting a role into every session, keep one file per role. `examples/agents/` has four
+to start from (`lead`, `builder`, `checker`, `researcher`), in the format Claude Code reads for
+[custom agents](https://code.claude.com/docs/en/sub-agents.md). Each one already carries the
+logging habit from step 3.
+
+```bash
+mkdir -p ~/.claude/agents
+cp examples/agents/*.md ~/.claude/agents/     # then replace /path/to/qa-room in each file
+claude --name checker --agent checker          # one terminal per role
+```
+
+- A session started with `--agent` takes its instructions and tool limits from the file. `--name` is
+  the name the other sessions message it by.
+- A session that is already open can also call one of these agents for a single job. That agent
+  starts with no memory of earlier work, so point it at your notes.
+- `checker` has the file-editing tools removed. It keeps the shell so it can run and measure things,
+  so it is not strictly read-only.
+- Tried with the `claude` command in a terminal. Not tried: starting a role this way inside an
+  editor extension.
+- Put only the role in these files. Tasks, names and anything private belong in your own notes,
+  which stay out of git.
+
 ### Tags
 
 | Tag | Meaning |
@@ -113,7 +137,7 @@ The page text is in Vietnamese; the strings live in the two HTML files (`STATE_V
 | `room.html` | The room page, same approach. |
 | `log.py` | Appends one event to the log (file lock, safe for several sessions at once). |
 | `demo/` | Scripted demo: sessions, conversation and board. |
-| `examples/` | Starting files for your own team. |
+| `examples/` | Starting files for your own team, including one role file per agent in `examples/agents/`. |
 
 ## Limits
 
